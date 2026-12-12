@@ -9,6 +9,7 @@ buildings from BD TOPO, relief from RGE ALTI, aerial photos from BD ORTHO and th
 npm install
 node scripts/fetch-buildings.mjs   # once, ~1 h: Paris buildings into public/batiments (resumable)
 node scripts/fetch-terrain.mjs     # once, ~1 min: Paris relief into public/terrain (6 MB)
+node scripts/fetch-trees.mjs       # once, ~1 min: the 220 000 trees of Paris into public/arbres.bin
 npx vite                           # http://localhost:5173
 scripts/publish.sh                 # build and push to GitHub Pages (gh-pages branch)
 ```
@@ -26,5 +27,7 @@ Without the downloads the app still works: it calls the IGN services live, which
 
 ## Data
 
-All © IGN, Licence Ouverte Etalab: credit it wherever the app is shown. No open data covers
+Buildings, relief, photos © IGN, Licence Ouverte Etalab; trees © Ville de Paris, ODbL. Credit both
+wherever the app is shown. Facades (windows, balconies, mansards) are drawn from each building's
+floor count, materials and age, not from photos. No open data covers
 building interiors.

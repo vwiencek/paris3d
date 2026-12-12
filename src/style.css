@@ -389,6 +389,13 @@ body.touch[data-mode='vol'] #updown {
   }
   footer {
     padding-bottom: calc(6px + env(safe-area-inset-bottom));
+    font-size: 11px;
+    gap: 10px;
+    white-space: nowrap;
+  }
+  #status {
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .cesium-viewer-bottom {
     display: none;
