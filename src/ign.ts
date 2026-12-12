@@ -97,9 +97,12 @@ export const terrainReady = gridLoading;
 
 /** Bilinear height from the local grid, or undefined outside it. */
 function gridHeight(g: Grid, lon: number, lat: number): number | undefined {
-  const x = (lon - g.west) / g.dx;
-  const y = (g.north - lat) / g.dy;
-  if (x < 0 || y < 0 || x > g.width - 1 || y > g.height - 1) return undefined;
+  let x = (lon - g.west) / g.dx;
+  let y = (g.north - lat) / g.dy;
+  const eps = 1e-6;
+  if (x < -eps || y < -eps || x > g.width - 1 + eps || y > g.height - 1 + eps) return undefined;
+  x = Math.min(Math.max(x, 0), g.width - 1);
+  y = Math.min(Math.max(y, 0), g.height - 1);
   const i = Math.min(Math.floor(x), g.width - 2);
   const j = Math.min(Math.floor(y), g.height - 2);
   const fx = x - i;
@@ -111,14 +114,24 @@ function gridHeight(g: Grid, lon: number, lat: number): number | undefined {
   return (top * (1 - fy) + bottom * fy) * g.scale;
 }
 
+/**
+ * A heightmap tile from the local grid when the tile touches it; samples beyond the grid edge
+ * take the nearest edge value. Undefined when the tile lies entirely outside.
+ */
 function fromGrid(g: Grid, west: number, south: number, east: number, north: number): Float32Array | undefined {
+  const gEast = g.west + (g.width - 1) * g.dx;
+  const gSouth = g.north - (g.height - 1) * g.dy;
+  if (east < g.west || west > gEast || north < gSouth || south > g.north) return undefined;
   const out = new Float32Array(HEIGHTMAP_SIZE * HEIGHTMAP_SIZE);
   for (let j = 0; j < HEIGHTMAP_SIZE; j++) {
     const lat = north - ((north - south) * j) / (HEIGHTMAP_SIZE - 1);
     for (let i = 0; i < HEIGHTMAP_SIZE; i++) {
-      const h = gridHeight(g, west + ((east - west) * i) / (HEIGHTMAP_SIZE - 1), lat);
-      if (h === undefined) return undefined;
-      out[j * HEIGHTMAP_SIZE + i] = h;
+      const lon = west + ((east - west) * i) / (HEIGHTMAP_SIZE - 1);
+      out[j * HEIGHTMAP_SIZE + i] = gridHeight(
+        g,
+        Math.min(Math.max(lon, g.west), gEast),
+        Math.min(Math.max(lat, gSouth), g.north),
+      ) ?? 0;
     }
   }
   return out;
