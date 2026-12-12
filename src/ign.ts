@@ -21,7 +21,7 @@ import {
 const GEOPF = 'https://data.geopf.fr';
 
 export const IGN_CREDIT = new Credit(
-  '© IGN – BD TOPO®, BD ORTHO®, RGE ALTI® (Licence Ouverte Etalab)',
+  '© IGN – BD TOPO®, BD ORTHO®, RGE ALTI® (Licence Ouverte Etalab) · Arbres © Ville de Paris (ODbL)',
   true,
 );
 
@@ -86,7 +86,14 @@ const gridLoading = (async () => {
     grid = null;
   }
 })();
-void gridLoading;
+
+/** Ground altitude from the local Paris grid (same datum as the buildings), undefined outside it. */
+export function terrainHeight(lon: number, lat: number): number | undefined {
+  return grid ? gridHeight(grid, lon, lat) : undefined;
+}
+
+/** Resolves once the local grid is loaded (or known to be absent). */
+export const terrainReady = gridLoading;
 
 /** Bilinear height from the local grid, or undefined outside it. */
 function gridHeight(g: Grid, lon: number, lat: number): number | undefined {

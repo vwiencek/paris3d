@@ -15,7 +15,7 @@ import {
   Transforms,
   Viewer,
 } from 'cesium';
-import { BuildingLayer, type Building } from './buildings';
+import { BuildingLayer, SHADOWS, type Building } from './buildings';
 import { createIgnTerrain, geocode, orthoLayer, planLayer, IGN_CREDIT } from './ign';
 import { IS_TOUCH, Navigator, type Mode } from './navigator';
 import { installTouchControls } from './touch';
@@ -50,6 +50,17 @@ scene.globe.maximumScreenSpaceError = IS_TOUCH ? 2.5 : 1.5;
 scene.globe.tileCacheSize = 400;
 scene.screenSpaceCameraController.minimumZoomDistance = 2;
 scene.postProcessStages.fxaa.enabled = true;
+if (SHADOWS) {
+  viewer.shadows = true;
+  const sm = scene.shadowMap;
+  sm.softShadows = true;
+  sm.size = 4096;
+  sm.maximumDistance = 900;
+  sm.darkness = 0.45;
+  sm.normalOffset = true;
+  // Cesium's default bias is tuned for models; on long flat walls it gives shadow acne.
+  Object.assign((sm as any)._primitiveBias, { depthBias: 0.0006, normalOffsetScale: 1.2, polygonOffsetFactor: 2.0, polygonOffsetUnits: 8.0 });
+}
 
 // A fixed afternoon sun from the south-west, whatever the real time is.
 {
