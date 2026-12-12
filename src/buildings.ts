@@ -546,9 +546,11 @@ export class BuildingLayer {
     const mpd = metresPerDegree(lat);
     const dl = radius / mpd.lon;
     const dt = radius / mpd.lat;
-    const probes: [number, number][] = [
-      [lon, lat], [lon + dl, lat], [lon - dl, lat], [lon, lat + dt], [lon, lat - dt],
-    ];
+    const probes: [number, number][] = [[lon, lat]];
+    for (let a = 0; a < 8; a++) {
+      const t = (a / 8) * Math.PI * 2;
+      probes.push([lon + Math.cos(t) * dl, lat + Math.sin(t) * dt]);
+    }
     return probes.some(([x, y]) => this.buildingsAt(x, y).some((b) => height < b.top + 0.5 && height > b.base - 2));
   }
 }

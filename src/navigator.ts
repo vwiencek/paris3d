@@ -97,8 +97,10 @@ export class Navigator {
         this.lat = target.lat;
       }
       this.findFreeSpot();
+      if (target) this.face(target.lon, target.lat);
+      this.standBack();
       this.height = this.ground() + EYE;
-      this.pitch = 0;
+      this.pitch = 0.05;
     }
     if (mode === 'carte' && this.locked) document.exitPointerLock();
     this.mode = mode;
@@ -115,6 +117,8 @@ export class Navigator {
       this.heading = 0;
       this.pitch = 0.12;
       this.findFreeSpot();
+      this.face(lon, lat);
+      this.standBack();
       this.height = this.ground() + EYE;
       this.apply();
       return;
@@ -139,22 +143,65 @@ export class Navigator {
     return { lon: CesiumMath.toDegrees(c.longitude), lat: CesiumMath.toDegrees(c.latitude) };
   }
 
-  /** If standing inside a building, spiral outwards until a street is found. */
+  /**
+   * Pick where to stand near the current point: the most open spot within 120 m (a square, a
+   * parvis, a wide street) wins over the nearest gap, with a small penalty for distance.
+   */
   private findFreeSpot() {
     const g = this.ground() + EYE;
-    if (!this.layer.blocked(this.lon, this.lat, g, BODY)) return;
     const mpd = metresPerDegree(this.lat);
-    for (let r = 2; r < 120; r += 2) {
-      for (let a = 0; a < 16; a++) {
-        const t = (a / 16) * Math.PI * 2;
+    const levels = [3, 6, 10, 16, 25];
+    const openness = (lon: number, lat: number): number => {
+      let best = 0;
+      for (const r of levels) {
+        if (this.layer.blocked(lon, lat, g, r)) break;
+        best = r;
+      }
+      return best;
+    };
+    let bestScore = -Infinity;
+    let best: [number, number] | null = null;
+    for (let r = 0; r <= 120; r += 6) {
+      const steps = r === 0 ? 1 : 16;
+      for (let a = 0; a < steps; a++) {
+        const t = (a / steps) * Math.PI * 2;
         const lon = this.lon + (Math.sin(t) * r) / mpd.lon;
         const lat = this.lat + (Math.cos(t) * r) / mpd.lat;
-        if (!this.layer.blocked(lon, lat, g, BODY)) {
-          this.lon = lon;
-          this.lat = lat;
-          return;
+        const open = openness(lon, lat);
+        if (!open) continue;
+        const score = open * 2 - r * 0.25;
+        if (score > bestScore) {
+          bestScore = score;
+          best = [lon, lat];
         }
       }
+    }
+    if (best) [this.lon, this.lat] = best;
+  }
+
+  /** Turn towards a point, unless we already stand on it. */
+  private face(lon: number, lat: number) {
+    const mpd = metresPerDegree(this.lat);
+    const de = (lon - this.lon) * mpd.lon;
+    const dn = (lat - this.lat) * mpd.lat;
+    if (Math.hypot(de, dn) > 1) this.heading = CesiumMath.zeroToTwoPi(Math.atan2(de, dn));
+  }
+
+  /**
+   * Walk backwards (away from where we look) while the street is free, up to 45 m, so that the
+   * building in front fills the view instead of a wall at arm's length.
+   */
+  private standBack() {
+    const g = this.ground() + EYE;
+    const mpd = metresPerDegree(this.lat);
+    const be = -Math.sin(this.heading);
+    const bn = -Math.cos(this.heading);
+    for (let d = 1; d <= 45; d++) {
+      const lon = this.lon + be / mpd.lon;
+      const lat = this.lat + bn / mpd.lat;
+      if (this.layer.blocked(lon, lat, g, BODY)) break;
+      this.lon = lon;
+      this.lat = lat;
     }
   }
 

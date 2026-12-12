@@ -6,9 +6,11 @@ import {
   Cartographic,
   Color,
   DirectionalLight,
+  EllipsoidTerrainProvider,
   Matrix4,
   Math as CesiumMath,
   PolylineCollection,
+  RequestScheduler,
   Material,
   Transforms,
   Viewer,
@@ -20,9 +22,13 @@ import { describe } from './describe';
 
 const PARIS = { lon: 2.3488, lat: 48.8534 };
 
+// Fewer parallel photo-tile requests to the Géoplateforme than Cesium's default 18: it rate-limits.
+RequestScheduler.requestsByServer['data.geopf.fr:443'] = 8;
+
 const viewer = new Viewer('scene', {
   baseLayer: orthoLayer(),
-  terrainProvider: createIgnTerrain(),
+  // ?flat: no relief, to tell terrain problems from the rest
+  terrainProvider: new URLSearchParams(location.search).has('flat') ? new EllipsoidTerrainProvider() : createIgnTerrain(),
   animation: false,
   timeline: false,
   geocoder: false,
