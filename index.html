@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0b0f17" />
+    <title>Paris 3D</title>
+    <script>
+      window.CESIUM_BASE_URL = './cesiumStatic/';
+    </script>
+    <script type="module" crossorigin src="./assets/index-m-l7Jelj.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-BF1SJOqF.css">
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="crosshair"></div>
+    <div id="stick"><div class="knob"></div></div>
+    <div id="updown"><button id="up" aria-label="Monter">▲</button><button id="down" aria-label="Descendre">▼</button></div>
+
+    <aside id="panel">
+      <h1>Paris <span>3D</span><button id="fold" aria-label="Menu">☰</button></h1>
+
+      <div class="more">
+      <form id="search" autocomplete="off">
+        <input type="search" placeholder="Adresse, monument…" />
+      </form>
+      <ul id="results"></ul>
+      </div>
+
+      <div class="group modes">
+        <label>Déplacement</label>
+        <div class="seg">
+          <button data-mode="carte">Carte</button>
+          <button data-mode="vol">Vol libre</button>
+          <button data-mode="pied">À pied</button>
+        </div>
+      </div>
+
+      <div class="more">
+      <div class="group">
+        <label>Fond</label>
+        <div class="seg">
+          <button data-layer="ortho" class="on">Photo</button>
+          <button data-layer="plan">Plan</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>Aller à</label>
+        <div class="places">
+          <button data-go="2.3499,48.8530">Notre-Dame</button>
+          <button data-go="2.2945,48.8584">Tour Eiffel</button>
+          <button data-go="2.3431,48.8867">Sacré-Cœur</button>
+          <button data-go="2.3376,48.8606">Louvre</button>
+          <button data-go="2.2950,48.8738">Arc de Triomphe</button>
+          <button data-go="2.3316,48.8720">Opéra</button>
+          <button data-go="2.3464,48.8462">Panthéon</button>
+          <button data-go="2.3522,48.8606">Beaubourg</button>
+        </div>
+      </div>
+
+      <div class="help keys" data-for="carte">
+        Glisser : déplacer · Molette : zoom · Clic droit + glisser : incliner · Clic : fiche du bâtiment
+      </div>
+      <div class="help keys" data-for="vol">
+        Clic dans la vue pour piloter à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> avancer ·
+        <kbd>Espace</kbd>/<kbd>C</kbd> monter/descendre · <kbd>Maj</kbd> rapide · clic : fiche · <kbd>Échap</kbd> libère la souris
+      </div>
+      <div class="help keys" data-for="pied">
+        Clic dans la vue pour regarder à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher ·
+        <kbd>Maj</kbd> courir · clic : fiche du bâtiment visé · <kbd>Échap</kbd> libère la souris
+      </div>
+
+      <div class="help touch" data-for="carte">
+        Glisser : déplacer · Pincer : zoom · Deux doigts : incliner · Toucher : fiche du bâtiment
+      </div>
+      <div class="help touch" data-for="vol">
+        Manette en bas à gauche : avancer (au bord : vite) · Glisser : regarder · ▲ ▼ : monter, descendre · Toucher : fiche
+      </div>
+      <div class="help touch" data-for="pied">
+        Manette en bas à gauche : marcher (au bord : courir) · Glisser : regarder · Toucher : fiche du bâtiment
+      </div>
+
+      <legend>
+        Murs <i style="--c: #dccfb4"></i>pierre <i style="--c: #a75d43"></i>brique <i style="--c: #c9a982"></i>meulière
+        <i style="--c: #cbc8c1"></i>béton<br />
+        Toits <i style="--c: #8e99a2"></i>zinc <i style="--c: #545a63"></i>ardoise <i style="--c: #a65943"></i>tuiles
+        · matériaux réels (BD TOPO)
+      </legend>
+      </div>
+    </aside>
+
+    <section id="info" hidden></section>
+
+    <footer>
+      <span id="status"></span>
+      <span id="coords"></span>
+    </footer>
+
+  </body>
+</html>
