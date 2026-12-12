@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Paris 3D</title>
+    <script>
+      window.CESIUM_BASE_URL = './cesiumStatic/';
+    </script>
+  </head>
+  <body>
+    <div id="scene"></div>
+    <div id="crosshair"></div>
+
+    <aside id="panel">
+      <h1>Paris <span>3D</span></h1>
+
+      <form id="search" autocomplete="off">
+        <input type="search" placeholder="Adresse, monument…" />
+      </form>
+      <ul id="results"></ul>
+
+      <div class="group">
+        <label>Déplacement</label>
+        <div class="seg">
+          <button data-mode="carte">Carte</button>
+          <button data-mode="vol">Vol libre</button>
+          <button data-mode="pied">À pied</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>Fond</label>
+        <div class="seg">
+          <button data-layer="ortho" class="on">Photo</button>
+          <button data-layer="plan">Plan</button>
+        </div>
+      </div>
+
+      <div class="group">
+        <label>Aller à</label>
+        <div class="places">
+          <button data-go="2.3499,48.8530">Notre-Dame</button>
+          <button data-go="2.2945,48.8584">Tour Eiffel</button>
+          <button data-go="2.3431,48.8867">Sacré-Cœur</button>
+          <button data-go="2.3376,48.8606">Louvre</button>
+          <button data-go="2.2950,48.8738">Arc de Triomphe</button>
+          <button data-go="2.3316,48.8720">Opéra</button>
+          <button data-go="2.3464,48.8462">Panthéon</button>
+          <button data-go="2.3522,48.8606">Beaubourg</button>
+        </div>
+      </div>
+
+      <div class="help" data-for="carte">
+        Glisser : déplacer · Molette : zoom · Clic droit + glisser : incliner · Clic : fiche du bâtiment
+      </div>
+      <div class="help" data-for="vol">
+        Clic dans la vue pour piloter à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> avancer ·
+        <kbd>Espace</kbd>/<kbd>C</kbd> monter/descendre · <kbd>Maj</kbd> rapide · clic : fiche · <kbd>Échap</kbd> libère la souris
+      </div>
+      <div class="help" data-for="pied">
+        Clic dans la vue pour regarder à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher ·
+        <kbd>Maj</kbd> courir · clic : fiche du bâtiment visé · <kbd>Échap</kbd> libère la souris
+      </div>
+
+      <legend>
+        <i style="--c: #eadfcd"></i>Résidentiel <i style="--c: #cfd9e4"></i>Commerces, services
+        <i style="--c: #f0c869"></i>Monuments, églises <i style="--c: #c9bda9"></i>Industriel
+        <i style="--c: #b9d8b0"></i>Sportif
+      </legend>
+    </aside>
+
+    <section id="info" hidden></section>
+
+    <footer>
+      <span id="status"></span>
+      <span id="coords"></span>
+    </footer>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

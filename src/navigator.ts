@@ -1,0 +1,241 @@
+import {
+  Cartesian2,
+  Cartesian3,
+  Cartographic,
+  Math as CesiumMath,
+  type Viewer,
+} from 'cesium';
+import { metresPerDegree, type BuildingLayer } from './buildings';
+
+/**
+ * Three ways to move:
+ * - carte: Cesium's own mouse controls (drag, wheel, right-drag to tilt);
+ * - vol: free flight, keyboard + mouse look, speed grows with altitude;
+ * - pied: walking at eye height on the ground, buildings block the way.
+ * In vol and pied, a click on the 3D view captures the mouse (Échap releases it).
+ */
+export type Mode = 'carte' | 'vol' | 'pied';
+
+const EYE = 1.7;
+const WALK = 1.6;
+const BODY = 0.35;
+const LOOK = 0.0022;
+
+export class Navigator {
+  mode: Mode = 'carte';
+  private keys = new Set<string>();
+  private heading = 0;
+  private pitch = 0;
+  private lon = 0;
+  private lat = 0;
+  private height = 0;
+  private lastGround = 35;
+  private last = performance.now();
+  onModeChange?: (mode: Mode) => void;
+  /** Called with the canvas point to inspect: the cursor in carte, the screen centre otherwise. */
+  onInspect?: (screen: Cartesian2) => void;
+
+  constructor(private viewer: Viewer, private layer: BuildingLayer) {
+    const canvas = viewer.scene.canvas;
+    canvas.tabIndex = 0;
+    window.addEventListener('keydown', (e) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      this.keys.add(e.code);
+      if (this.mode !== 'carte' && e.code.startsWith('Arrow')) e.preventDefault();
+      if (e.code === 'Space' && this.mode !== 'carte') e.preventDefault();
+    });
+    window.addEventListener('keyup', (e) => this.keys.delete(e.code));
+    window.addEventListener('blur', () => this.keys.clear());
+
+    canvas.addEventListener('mousedown', (e) => {
+      if (e.button !== 0) return;
+      if (this.mode === 'carte') return;
+      if (document.pointerLockElement === canvas) {
+        this.onInspect?.(new Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2));
+      } else {
+        canvas.requestPointerLock();
+      }
+    });
+    canvas.addEventListener('click', (e) => {
+      if (this.mode === 'carte') this.onInspect?.(new Cartesian2(e.offsetX, e.offsetY));
+    });
+    document.addEventListener('mousemove', (e) => {
+      if (document.pointerLockElement !== canvas || this.mode === 'carte') return;
+      this.heading = CesiumMath.zeroToTwoPi(this.heading + e.movementX * LOOK);
+      this.pitch = CesiumMath.clamp(this.pitch - e.movementY * LOOK, -1.5, 1.5);
+    });
+    document.addEventListener('pointerlockchange', () => {
+      document.body.classList.toggle('locked', document.pointerLockElement === canvas);
+    });
+
+    viewer.scene.preUpdate.addEventListener(() => this.tick());
+  }
+
+  get locked() {
+    return document.pointerLockElement === this.viewer.scene.canvas;
+  }
+
+  setMode(mode: Mode) {
+    const camera = this.viewer.scene.camera;
+    const ssc = this.viewer.scene.screenSpaceCameraController;
+    ssc.enableInputs = mode === 'carte';
+    this.viewer.camera.cancelFlight();
+
+    if (mode !== 'carte') {
+      const c = camera.positionCartographic;
+      this.lon = CesiumMath.toDegrees(c.longitude);
+      this.lat = CesiumMath.toDegrees(c.latitude);
+      this.height = c.height;
+      this.heading = camera.heading;
+      this.pitch = camera.pitch;
+    }
+    if (mode === 'pied') {
+      // Land where the screen centre points (or straight below if it points at the sky).
+      const target = this.groundAtScreenCentre();
+      if (target) {
+        this.lon = target.lon;
+        this.lat = target.lat;
+      }
+      this.findFreeSpot();
+      this.height = this.ground() + EYE;
+      this.pitch = 0;
+    }
+    if (mode === 'carte' && this.locked) document.exitPointerLock();
+    this.mode = mode;
+    this.apply();
+    this.onModeChange?.(mode);
+  }
+
+  /** Teleport, used by the bookmarks and the search box: stands in the street in pied mode. */
+  goTo(lon: number, lat: number) {
+    if (this.mode === 'pied') {
+      // Back off 80 m south and look north at the place.
+      this.lon = lon;
+      this.lat = lat - 80 / metresPerDegree(lat).lat;
+      this.heading = 0;
+      this.pitch = 0.12;
+      this.findFreeSpot();
+      this.height = this.ground() + EYE;
+      this.apply();
+      return;
+    }
+    if (this.mode === 'vol') this.setMode('carte');
+    const back = 650 / metresPerDegree(lat).lat;
+    this.viewer.camera.flyTo({
+      destination: Cartesian3.fromDegrees(lon, lat - back, 35 + 330),
+      orientation: { heading: 0, pitch: CesiumMath.toRadians(-26), roll: 0 },
+      duration: 2.2,
+    });
+  }
+
+  private groundAtScreenCentre(): { lon: number; lat: number } | null {
+    const scene = this.viewer.scene;
+    const ray = scene.camera.getPickRay(new Cartesian2(scene.canvas.clientWidth / 2, scene.canvas.clientHeight / 2));
+    const hit = ray && scene.globe.pick(ray, scene);
+    if (!hit) return null;
+    const c = Cartographic.fromCartesian(hit);
+    const dist = Cartesian3.distance(hit, scene.camera.positionWC);
+    if (dist > 5000) return null;
+    return { lon: CesiumMath.toDegrees(c.longitude), lat: CesiumMath.toDegrees(c.latitude) };
+  }
+
+  /** If standing inside a building, spiral outwards until a street is found. */
+  private findFreeSpot() {
+    const g = this.ground() + EYE;
+    if (!this.layer.blocked(this.lon, this.lat, g, BODY)) return;
+    const mpd = metresPerDegree(this.lat);
+    for (let r = 2; r < 120; r += 2) {
+      for (let a = 0; a < 16; a++) {
+        const t = (a / 16) * Math.PI * 2;
+        const lon = this.lon + (Math.sin(t) * r) / mpd.lon;
+        const lat = this.lat + (Math.cos(t) * r) / mpd.lat;
+        if (!this.layer.blocked(lon, lat, g, BODY)) {
+          this.lon = lon;
+          this.lat = lat;
+          return;
+        }
+      }
+    }
+  }
+
+  private ground(lon = this.lon, lat = this.lat): number {
+    const h = this.viewer.scene.globe.getHeight(Cartographic.fromDegrees(lon, lat));
+    if (h !== undefined) this.lastGround = h;
+    return h ?? this.lastGround;
+  }
+
+  private apply() {
+    this.viewer.scene.camera.setView({
+      destination: Cartesian3.fromDegrees(this.lon, this.lat, this.height),
+      orientation: { heading: this.heading, pitch: this.pitch, roll: 0 },
+    });
+  }
+
+  private tick() {
+    const now = performance.now();
+    const dt = Math.min((now - this.last) / 1000, 0.1);
+    this.last = now;
+    if (this.mode === 'carte') return;
+
+    const k = this.keys;
+    const turn = 1.6 * dt;
+    if (k.has('ArrowLeft')) this.heading = CesiumMath.zeroToTwoPi(this.heading - turn);
+    if (k.has('ArrowRight')) this.heading = CesiumMath.zeroToTwoPi(this.heading + turn);
+
+    let fwd = 0;
+    let side = 0;
+    let vert = 0;
+    if (k.has('KeyW') || k.has('ArrowUp')) fwd += 1; // Z on AZERTY
+    if (k.has('KeyS') || k.has('ArrowDown')) fwd -= 1;
+    if (k.has('KeyD')) side += 1;
+    if (k.has('KeyA')) side -= 1; // Q on AZERTY
+    if (k.has('Space')) vert += 1;
+    if (k.has('KeyC') || k.has('ControlLeft')) vert -= 1;
+    const fast = k.has('ShiftLeft') || k.has('ShiftRight');
+
+    const ground = this.ground();
+    let speed: number;
+    if (this.mode === 'pied') speed = WALK * (fast ? 4 : 1);
+    else speed = CesiumMath.clamp((this.height - ground) * 0.7, 6, 700) * (fast ? 4 : 1);
+
+    const sh = Math.sin(this.heading);
+    const ch = Math.cos(this.heading);
+    // East/north/up displacement in metres.
+    let de = (sh * fwd + ch * side) * speed * dt;
+    let dn = (ch * fwd - sh * side) * speed * dt;
+    let du = vert * speed * dt;
+    if (this.mode === 'vol') {
+      const cp = Math.cos(this.pitch);
+      de = (sh * cp * fwd + ch * side) * speed * dt;
+      dn = (ch * cp * fwd - sh * side) * speed * dt;
+      du = (Math.sin(this.pitch) * fwd + vert) * speed * dt;
+    }
+
+    if (de || dn || du) {
+      const mpd = metresPerDegree(this.lat);
+      const nlon = this.lon + de / mpd.lon;
+      const nlat = this.lat + dn / mpd.lat;
+      let nh = this.height + du;
+      // Slide along walls: try the full move, then each axis alone.
+      const free = (lon: number, lat: number, h: number) => !this.layer.blocked(lon, lat, h, BODY);
+      if (this.mode === 'pied') nh = this.ground(nlon, nlat) + EYE;
+      if (free(nlon, nlat, nh)) {
+        this.lon = nlon;
+        this.lat = nlat;
+      } else if (free(nlon, this.lat, nh)) {
+        this.lon = nlon;
+      } else if (free(this.lon, nlat, nh)) {
+        this.lat = nlat;
+      } else if (this.mode === 'vol' && free(this.lon, this.lat, nh)) {
+        // blocked sideways but free to climb or descend
+      } else {
+        nh = this.height;
+      }
+      this.height = nh;
+    }
+
+    if (this.mode === 'pied') this.height = this.ground() + EYE;
+    else this.height = Math.max(this.height, this.ground() + EYE);
+    this.apply();
+  }
+}
