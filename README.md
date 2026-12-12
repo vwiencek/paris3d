@@ -1,0 +1,28 @@
+# Paris 3D
+
+Navigate Paris in 3D in the browser (CesiumJS), with free IGN open data only:
+buildings from BD TOPO, relief from RGE ALTI, aerial photos from BD ORTHO and the IGN map. No API key.
+
+## Run
+
+```sh
+npm install
+node scripts/fetch-buildings.mjs   # once, ~1 h: Paris buildings into public/batiments (resumable)
+node scripts/fetch-terrain.mjs     # once, ~1 min: Paris relief into public/terrain (6 MB)
+npx vite                           # http://localhost:5173
+```
+
+Without the downloads the app still works: it calls the IGN services live, which rate-limit
+(HTTP 429), so it is slower and the photo appears late.
+
+## Controls
+
+- **Carte**: drag, wheel, right-drag to tilt; click a building to see its card.
+- **Vol libre** / **À pied**: click the view to steer with the mouse, `Z Q S D` (or `W A S D`) to move,
+  `Maj` faster; in flight `Espace`/`C` go up and down. Click aims at the building in the centre.
+  `Échap` frees the mouse. In walk mode, buildings block the way.
+
+## Data
+
+All © IGN, Licence Ouverte Etalab: credit it wherever the app is shown. No open data covers
+building interiors.
