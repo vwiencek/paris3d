@@ -148,6 +148,10 @@ body[data-mode='vol'] .help[data-for='vol'],
 body[data-mode='pied'] .help[data-for='pied'] {
   display: block;
 }
+body.touch .help.keys,
+body:not(.touch) .help.touch {
+  display: none !important;
+}
 kbd {
   display: inline-block;
   min-width: 14px;
@@ -275,4 +279,118 @@ body.locked #crosshair {
 }
 body.locked #panel {
   opacity: 0.55;
+}
+
+#fold {
+  display: none;
+  float: right;
+  border: 0;
+  background: none;
+  font-size: 22px;
+  line-height: 30px;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+/* ---- touch controls ---- */
+#stick,
+#updown {
+  display: none;
+  position: fixed;
+  z-index: 5;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.touch[data-mode='vol'] #stick,
+body.touch[data-mode='pied'] #stick {
+  display: block;
+}
+body.touch[data-mode='vol'] #updown {
+  display: flex;
+}
+#stick {
+  left: calc(22px + env(safe-area-inset-left));
+  bottom: calc(52px + env(safe-area-inset-bottom));
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: rgba(250, 248, 243, 0.22);
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  backdrop-filter: blur(6px);
+}
+#stick .knob {
+  position: absolute;
+  left: 39px;
+  top: 39px;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: rgba(250, 248, 243, 0.9);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+}
+#updown {
+  right: calc(22px + env(safe-area-inset-right));
+  bottom: calc(60px + env(safe-area-inset-bottom));
+  flex-direction: column;
+  gap: 12px;
+}
+#updown button {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(250, 248, 243, 0.85);
+  font-size: 20px;
+  color: var(--ink);
+  touch-action: none;
+}
+
+/* ---- phones ---- */
+@media (max-width: 700px) {
+  #panel {
+    top: calc(8px + env(safe-area-inset-top));
+    left: 8px;
+    right: 8px;
+    width: auto;
+    padding: 12px 14px;
+    max-height: 70vh;
+    overflow: auto;
+  }
+  h1 {
+    margin-bottom: 8px;
+    font-size: 22px;
+  }
+  #fold {
+    display: block;
+  }
+  #panel.folded .more {
+    display: none;
+  }
+  #panel .modes {
+    margin-top: 4px;
+  }
+  #panel .modes > label {
+    display: none;
+  }
+  #info {
+    top: auto;
+    left: 8px;
+    right: 8px;
+    bottom: calc(34px + env(safe-area-inset-bottom));
+    width: auto;
+    max-height: 42vh;
+    overflow: auto;
+  }
+  /* A building card covers the joystick: hide the controls while it is open. */
+  body:has(#info:not([hidden])) #stick,
+  body:has(#info:not([hidden])) #updown {
+    display: none !important;
+  }
+  footer {
+    padding-bottom: calc(6px + env(safe-area-inset-bottom));
+  }
+  .cesium-viewer-bottom {
+    display: none;
+  }
 }

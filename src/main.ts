@@ -17,7 +17,8 @@ import {
 } from 'cesium';
 import { BuildingLayer, type Building } from './buildings';
 import { createIgnTerrain, geocode, orthoLayer, planLayer, IGN_CREDIT } from './ign';
-import { Navigator, type Mode } from './navigator';
+import { IS_TOUCH, Navigator, type Mode } from './navigator';
+import { installTouchControls } from './touch';
 import { describe } from './describe';
 
 const PARIS = { lon: 2.3488, lat: 48.8534 };
@@ -44,7 +45,8 @@ const viewer = new Viewer('scene', {
 const scene = viewer.scene;
 viewer.creditDisplay.addStaticCredit(IGN_CREDIT);
 scene.globe.depthTestAgainstTerrain = true;
-scene.globe.maximumScreenSpaceError = 1.5;
+// Phones get coarser terrain and imagery, and fewer buildings around them (see focus()).
+scene.globe.maximumScreenSpaceError = IS_TOUCH ? 2.5 : 1.5;
 scene.globe.tileCacheSize = 400;
 scene.screenSpaceCameraController.minimumZoomDistance = 2;
 scene.postProcessStages.fxaa.enabled = true;
@@ -61,6 +63,15 @@ scene.postProcessStages.fxaa.enabled = true;
 
 const layer = new BuildingLayer(scene);
 const nav = new Navigator(viewer, layer);
+if (IS_TOUCH) {
+  document.body.classList.add('touch');
+  installTouchControls(nav, scene.canvas);
+}
+
+// On a phone the panel starts folded to the title and the mode buttons.
+const panel = document.getElementById('panel')!;
+if (matchMedia('(max-width: 700px)').matches) panel.classList.add('folded');
+document.getElementById('fold')!.addEventListener('click', () => panel.classList.toggle('folded'));
 
 scene.camera.setView({
   destination: Cartesian3.fromDegrees(PARIS.lon - 0.004, PARIS.lat - 0.0075, 420),
@@ -87,7 +98,7 @@ function focus(): { lon: number; lat: number; radius: number } {
       lat = (lat + CesiumMath.toDegrees(h.latitude)) / 2;
     }
   }
-  const radius = CesiumMath.clamp(650 + agl * 1.3, 650, 1600);
+  const radius = IS_TOUCH ? CesiumMath.clamp(450 + agl, 450, 900) : CesiumMath.clamp(650 + agl * 1.3, 650, 1600);
   return { lon, lat, radius };
 }
 setInterval(() => {
@@ -171,6 +182,7 @@ document.querySelectorAll<HTMLButtonElement>('[data-go]').forEach((btn) =>
   btn.addEventListener('click', () => {
     const [lon, lat] = btn.dataset.go!.split(',').map(Number);
     nav.goTo(lon, lat);
+    if (matchMedia('(max-width: 700px)').matches) panel.classList.add('folded');
   }),
 );
 

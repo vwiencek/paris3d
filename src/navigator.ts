@@ -16,6 +16,9 @@ import { metresPerDegree, type BuildingLayer } from './buildings';
  */
 export type Mode = 'carte' | 'vol' | 'pied';
 
+/** Phones and tablets: no pointer lock, the touch controls of touch.ts drive the camera. */
+export const IS_TOUCH = matchMedia('(pointer: coarse)').matches;
+
 const EYE = 1.7;
 const WALK = 1.6;
 const BODY = 0.35;
@@ -31,6 +34,8 @@ export class Navigator {
   private height = 0;
   private lastGround = 35;
   private last = performance.now();
+  /** Touch joystick: forward and sideways in [-1, 1], vertical for flight buttons. */
+  touch = { fwd: 0, side: 0, vert: 0 };
   onModeChange?: (mode: Mode) => void;
   /** Called with the canvas point to inspect: the cursor in carte, the screen centre otherwise. */
   onInspect?: (screen: Cartesian2) => void;
@@ -49,7 +54,7 @@ export class Navigator {
 
     canvas.addEventListener('mousedown', (e) => {
       if (e.button !== 0) return;
-      if (this.mode === 'carte') return;
+      if (this.mode === 'carte' || IS_TOUCH) return;
       if (document.pointerLockElement === canvas) {
         this.onInspect?.(new Cartesian2(canvas.clientWidth / 2, canvas.clientHeight / 2));
       } else {
@@ -69,6 +74,13 @@ export class Navigator {
     });
 
     viewer.scene.preUpdate.addEventListener(() => this.tick());
+  }
+
+  /** Turn the view by a drag of (dx, dy) CSS pixels (touch look). */
+  look(dx: number, dy: number) {
+    if (this.mode === 'carte') return;
+    this.heading = CesiumMath.zeroToTwoPi(this.heading + dx * LOOK * 1.6);
+    this.pitch = CesiumMath.clamp(this.pitch - dy * LOOK * 1.6, -1.5, 1.5);
   }
 
   get locked() {
@@ -238,7 +250,11 @@ export class Navigator {
     if (k.has('KeyA')) side -= 1; // Q on AZERTY
     if (k.has('Space')) vert += 1;
     if (k.has('KeyC') || k.has('ControlLeft')) vert -= 1;
-    const fast = k.has('ShiftLeft') || k.has('ShiftRight');
+    fwd = CesiumMath.clamp(fwd + this.touch.fwd, -1, 1);
+    side = CesiumMath.clamp(side + this.touch.side, -1, 1);
+    vert = CesiumMath.clamp(vert + this.touch.vert, -1, 1);
+    // Pushing the stick to the rim runs, like Shift on a keyboard.
+    const fast = k.has('ShiftLeft') || k.has('ShiftRight') || Math.hypot(this.touch.fwd, this.touch.side) > 0.95;
 
     const ground = this.ground();
     let speed: number;

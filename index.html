@@ -2,7 +2,9 @@
 <html lang="fr">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="theme-color" content="#0b0f17" />
     <title>Paris 3D</title>
     <script>
       window.CESIUM_BASE_URL = './cesiumStatic/';
@@ -11,16 +13,20 @@
   <body>
     <div id="scene"></div>
     <div id="crosshair"></div>
+    <div id="stick"><div class="knob"></div></div>
+    <div id="updown"><button id="up" aria-label="Monter">▲</button><button id="down" aria-label="Descendre">▼</button></div>
 
     <aside id="panel">
-      <h1>Paris <span>3D</span></h1>
+      <h1>Paris <span>3D</span><button id="fold" aria-label="Menu">☰</button></h1>
 
+      <div class="more">
       <form id="search" autocomplete="off">
         <input type="search" placeholder="Adresse, monument…" />
       </form>
       <ul id="results"></ul>
+      </div>
 
-      <div class="group">
+      <div class="group modes">
         <label>Déplacement</label>
         <div class="seg">
           <button data-mode="carte">Carte</button>
@@ -29,6 +35,7 @@
         </div>
       </div>
 
+      <div class="more">
       <div class="group">
         <label>Fond</label>
         <div class="seg">
@@ -51,16 +58,26 @@
         </div>
       </div>
 
-      <div class="help" data-for="carte">
+      <div class="help keys" data-for="carte">
         Glisser : déplacer · Molette : zoom · Clic droit + glisser : incliner · Clic : fiche du bâtiment
       </div>
-      <div class="help" data-for="vol">
+      <div class="help keys" data-for="vol">
         Clic dans la vue pour piloter à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> avancer ·
         <kbd>Espace</kbd>/<kbd>C</kbd> monter/descendre · <kbd>Maj</kbd> rapide · clic : fiche · <kbd>Échap</kbd> libère la souris
       </div>
-      <div class="help" data-for="pied">
+      <div class="help keys" data-for="pied">
         Clic dans la vue pour regarder à la souris · <kbd>Z</kbd><kbd>Q</kbd><kbd>S</kbd><kbd>D</kbd> marcher ·
         <kbd>Maj</kbd> courir · clic : fiche du bâtiment visé · <kbd>Échap</kbd> libère la souris
+      </div>
+
+      <div class="help touch" data-for="carte">
+        Glisser : déplacer · Pincer : zoom · Deux doigts : incliner · Toucher : fiche du bâtiment
+      </div>
+      <div class="help touch" data-for="vol">
+        Manette en bas à gauche : avancer (au bord : vite) · Glisser : regarder · ▲ ▼ : monter, descendre · Toucher : fiche
+      </div>
+      <div class="help touch" data-for="pied">
+        Manette en bas à gauche : marcher (au bord : courir) · Glisser : regarder · Toucher : fiche du bâtiment
       </div>
 
       <legend>
@@ -68,6 +85,7 @@
         <i style="--c: #f0c869"></i>Monuments, églises <i style="--c: #c9bda9"></i>Industriel
         <i style="--c: #b9d8b0"></i>Sportif
       </legend>
+      </div>
     </aside>
 
     <section id="info" hidden></section>

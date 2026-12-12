@@ -10,6 +10,7 @@ npm install
 node scripts/fetch-buildings.mjs   # once, ~1 h: Paris buildings into public/batiments (resumable)
 node scripts/fetch-terrain.mjs     # once, ~1 min: Paris relief into public/terrain (6 MB)
 npx vite                           # http://localhost:5173
+scripts/publish.sh                 # build and push to GitHub Pages (gh-pages branch)
 ```
 
 Without the downloads the app still works: it calls the IGN services live, which rate-limit
@@ -18,6 +19,7 @@ Without the downloads the app still works: it calls the IGN services live, which
 ## Controls
 
 - **Carte**: drag, wheel, right-drag to tilt; click a building to see its card.
+- On a phone: joystick bottom-left to move, drag to look, tap a building for its card.
 - **Vol libre** / **À pied**: click the view to steer with the mouse, `Z Q S D` (or `W A S D`) to move,
   `Maj` faster; in flight `Espace`/`C` go up and down. Click aims at the building in the centre.
   `Échap` frees the mouse. In walk mode, buildings block the way.
